@@ -705,7 +705,478 @@ select c.customerid,c.firstname,c.lastname,c.phone,l.loanamount
 from customers c 
 join loans l       # by default mysql uses inner join if join type is not mentioned
 on c.customerID = l.CustomerID;
+  
+-- Get  CustomerID,Customer name, account type, balance,branch name for related tables.
+
+select concat_ws(" ",c.customerID, c.firstname,c.lastname) as Fullname,a.accounttype,a.balance,b.branchname
+from customers c
+join accounts a
+on c.customerID = a.customerID
+join branches b
+on a.BranchID = b.BranchID
+order by c.customerID;
+ 
+-- LEFT JOIN 
+-- RETURN ALL ROWS FROM TABLE, AND MATCHED ROWS FROM THE RIGHT
+-- GET ALL CUSTOMERS WHO Have ACCOUNTS AND SHOW THEIR BALANCE.
+
+select c.customerid,c.firstname,c.lastname,a.AccountType,a.balance
+from customers c 
+left join accounts a 
+on c.customerID = a.customerId;
+ 
+ --  FIND CUSTOMERS WHO ARE REGISTERED BUT DONT HAVE ACCOUNTS
+ 
+select c.customerid,c.firstname,c.lastname,a.AccountType,a.balance
+from customers c 
+left join accounts a 
+on c.customerID = a.customerId
+where a.AccountType is null and a.Balance is null;
+ 
+-- RIGHT JOIN
+
+select c.customerid,c.firstname,c.lastname,a.AccountType,a.balance
+from customers c 
+right join accounts a 
+on c.customerID = a.customerId;
+
+-- FULL OUTER JOIN
+
+select * from customers c 
+left join accounts a
+on c.customerID = a.customerId
+union
+select * from customers c
+right join accounts a 
+on c.customerID = a.customerId;
+
+-- CROSS JOIN
+select * from customers c
+cross join accounts a;
+
+-- find the number of account held by each customers.
+select c.customerID,c.firstname,c.lastname,count(*) as NoOfAccounts
+from customers c
+join accounts a 
+on c.customerID = a.customerId
+group by customerId;
+
+--  find the number of customer for each account type.
+select accounttype, count(*)
+from accounts
+group by AccountType;
+
+select a.accounttype, count(a.customerid) as totalcustomers 
+from accounts a
+left join customers c 
+on a.customerId = c.customerID 
+group by a.AccountType;
+
+-- Find the customer who have more than one account 
+
+select c.customerID,c.firstname,c.lastname,count(*) as NoOfAccounts
+from customers c
+join accounts a 
+on c.customerID = a.customerId
+group by customerId
+having noOfAccounts > 1;
+
+-- Find customer who have never performed a transaction
+
+select c.customerID,c.firstname,c.lastname,a.AccountID,t.TransactionID
+from customers c
+right join accounts a
+on c.customerID = a.customerId
+left join transaction t 
+on a.AccountID = t.AccountID
+where t.TransactionID is null;
 
 
+-- SELF JOIN
+-- Not a new keyword - just a regular join where a table is joined to itself,
+-- using two alaises . perfect for hierarchaies: here, matching each 
+-- employee to their manager, who is also an employee.
+create table employees (
+EmployeeID int primary key,
+EmployeeName varchar(50) not null,
+ManagerID int,
+Department varchar(50),
+salary decimal(10,2),
+joiningDate date,
+BranchID int,
+foreign key (ManagerID)
+references Employees(EmployeeID),
+foreign key (BranchID)
+references Branches(BranchID)
+);
+
+desc employees;
+select * from branches;
+INSERT INTO Employees
+    (EmployeeID, EmployeeName, ManagerID, Department, Salary, JoiningDate, BranchID)
+VALUES 
+(1, 'Rajesh Sharma', NULL, 'Management', 120000.00, '2018-04-15', 1),
+    (2, 'Priya Patel', 1, 'Human Resources', 75000.00, '2019-06-10', 2),
+    (3, 'Amit Kumar', 1, 'Finance', 82000.00, '2020-01-20', 3),
+    (4, 'Sneha Verma', 1, 'IT', 95000.00, '2019-09-05', 4),
+    (5, 'Rahul Singh', 1, 'Sales', 78000.00, '2021-03-12', 5),
+
+    (6, 'Neha Joshi', 2, 'Human Resources', 55000.00, '2021-07-19', 1),
+    (7, 'Vikas Gupta', 2, 'Human Resources', 52000.00, '2022-02-14', 2),
+    (8, 'Pooja Mehta', 3, 'Finance', 60000.00, '2021-11-08', 3),
+    (9, 'Suresh Yadav', 3, 'Finance', 58000.00, '2022-05-16', 4),
+    (10, 'Anjali Deshmukh', 4, 'IT', 72000.00, '2020-08-24', 5),
+
+    (11, 'Rohan Kulkarni', 4, 'IT', 68000.00, '2021-10-11', 1),
+    (12, 'Kavita Rao', 4, 'IT', 65000.00, '2022-01-17', 2),
+    (13, 'Arjun Malhotra', 5, 'Sales', 57000.00, '2022-06-20', 3),
+    (14, 'Meena Shah', 5, 'Sales', 59000.00, '2021-12-06', 4),
+    (15, 'Deepak Thakur', 5, 'Sales', 54000.00, '2023-01-09', 5),
+
+    (16, 'Nitin Pawar', 6, 'Human Resources', 42000.00, '2023-04-18', 1),
+    (17, 'Swati Mishra', 7, 'Human Resources', 40000.00, '2023-07-03', 2),
+    (18, 'Manish Jain', 8, 'Finance', 45000.00, '2023-02-27', 3),
+    (19, 'Komal Sinha', 9, 'Finance', 43000.00, '2023-08-14', 4),
+    (20, 'Akash Bansal', 10, 'IT', 50000.00, '2023-05-22', 5);
+
+desc employees;
+select * from employees;
+
+select e.employeeID,e.employeeName as EmployeeName , m.EmployeeName as ManagerName
+from employees e
+left join employees m
+on e.ManagerID = m.EmployeeID;
+
+
+select e.employeeID,e.employeeName as EmployeeName , m.EmployeeName as ManagerName
+from employees e
+left join employees m
+on e.ManagerID = m.EmployeeID
+join branches b
+on e.BranchID = b.BranchID
+order by e.EmployeeID;
+
+-- Find all the employees who reports to  Sneha Verma.
+select e.employeeID,e.employeeName as EmployeeName , m.EmployeeName as ManagerName
+from employees e 
+ left join employees m
+on e.ManagerID = m.EmployeeID
+where m.EmployeeName = "Sneha Verma";
+
+-- Find employee who does not have any manager
+select e.employeeID,e.employeeName as EmployeeName , m.EmployeeName as ManagerName
+from employees e 
+left join employees m
+on e.ManagerID = m.EmployeeID
+where e.ManagerID is null;
+
+-- SUBQUERIES
+-- Find all customerS having balance more than the average balance 
+select * from accounts;
+select avg(balance) from accounts;
+
+select customerid,balance,accounttype from accounts
+where Balance > 40642;
+
+select customerID,balance,accountid,accounttype
+from accounts
+where Balance > (
+select avg(balance) from accounts
+);
+
+-- Find all customerS having balance more than the average balance 
+-- in the saving accounts.
+
+select avg(Balance) from accounts
+where AccountType = "Savings";
+
+select c.firstname,a.balance from customers c
+join accounts a
+on c.customerID = a.customerId
+where a.AccountType = "Savings";
+
+-- SCALAR SUBQUERIES
+-- A SCALAR Subquery returns exactly one rows and one column.
+select customerId,AccountID,AccountType,Balance
+ from accounts
+ where Balance > (select avg(Balance) from accounts where AccountType = "Savings")
+ && AccountType = "Savings";
+ 
+select a.customerId,c.FirstName,a.AccountID,a.AccountType,a.Balance
+ from accounts a
+ left join customers c
+ on a.customerId = c.customerId
+ where Balance > (select avg(Balance) from accounts where AccountType = "Savings")
+ && AccountType = "Savings";
+  
+-- Find the account Having the highest balance .
+select customerId,AccountID,AccountType,Balance
+from accounts  
+where Balance = (select max(Balance) from accounts); 
+
+-- Find customers whose year of birth is earlier than the average year of birth 
+-- of all customers. 
+select * from customers;
+
+select customerId,FirstName,lastname,dateofbirth
+from customers
+where year(DateOfBirth) < (select avg(year(DateOfBirth))
+from customers);
+
+-- MULTIPLE ROW SUBQUERY
+-- A MULTIPLE ROW SUBQUERY RETURNS MORE THAN ONE ROWS, USUALLY A SINGLE CULOMN.
+
+-- Find all customers who have taken at least one Loan
+select * from loans;
+
+select c.customerID,c.firstname,c.Lastname,l.LoanAmount
+from customers c 
+join loans l
+on c.customerID = l.CustomerID;
+
+-- Find all customer who have at least one saving account.
+select customerid,firstname,lastname
+from customers 
+where customerID 
+in (select customerID from accounts where AccountType = "Savings");
+
+
+-- Update customer id to 114 where account id is 1014
+update accounts set customerid = 114
+where accountid = 1014;
+
+-- Update account type of account id 1009 to current.
+update accounts set accounttype = "Current"
+where accountid = 1009;
+
+-- Update balance to 1100 for account id 1008
+update accounts set balance = 1100
+where AccountID = 1008;
+  
+-- 	update branch id to 5 for account id 1012
+update accounts set BranchID = 5
+where AccountID = 1012;
+
+-- add account creation date for customerid 109
+update customers set AccountCreationDate = "2026/01/12"
+where customerID = 109;
+
+select * from loans;
+
+update loans set loanAmount = 200000
+where loanid = 507;
+
+update loans set customerid = 104
+where loanid = 509;
+
+select * from transaction;
+update transaction set amount = 6500
+where transactionid = 7;
+
+update transaction set transactiontype = "Withdrawl"
+where transactionid = 10;
+
+update transaction set accountid = 1006
+where transactionid = 13;
+
+update transaction set transactiondate = "2025-2-28"
+where transactionid = 15;
+
+-- Find all customer who have an account in branch id = 1.
+select customerid,firstname,lastname
+from customers 
+where customerID in
+(select customerID from accounts where BranchID = 1);
+
+-- 	CORRELATED SUBQUERY 
+-- find employees whose salary is greater than 
+-- the average salary of their respective department. 
+select e.employeename,e.department,e.salary from employees e 
+where e.salary > (
+select avg(e1.salary) from employees e1
+where e1.Department = e.Department 
+);
+
+-- Find customer who have more than one account. (CORRELATED)
+select c.customerid,c.firstname,c.lastname
+from customers c where (
+select count(*) from accounts a 
+where c.customerID = a.customerId 
+) > 1;
+
+-- TABLE SUBQUERY
+-- A TABLE SUBQUERY RETURNS MULTIPLE ROWS AND MULTIPLE COLUMNS.
+-- IT IS USED INSIDE THE FROM CLAUSE AND BEHAVES LIKE A TEMPORARY TABLE.
+-- RULE - The subquery must have an alias
+
+-- Find the average account balance for each accounttype 
+-- using a derived table. 
+select * from accounts;
+
+select accountTypeBalance.accountTypeBalance,accountTypeBalance.avgBalance
+from
+( select accounttype, avg(balance) as avgbalance
+from accounts
+group by AccountType) as accountTypeBalance
+
+-- Display only those account types whose average balance is greater than ₹30,000
+
+select accountTypeBalance.accountTypeBalance,accounttypebalance.avgbalance
+from
+( select accounttype, avg(balance) as avgbalance
+from accounts
+group by AccountType) as accountTypeBalance
+where accontTypeBalance.avgBalance > 30000;
+
+-- Find the top 3 customers based on their total account balance 
+select customerTotalBalance.customerId,customerTotalBalance.firstname,customerTotalBalance.TotalBalance
+from 
+(select c.customerid,c.firstname,sum(a.balance) as TotalBalance
+from customers c
+join accounts a 
+on c.customerID = a.customerId
+group by c.customerID)  as customerBalance
+order by customerTotalBalance.TotaBalance desc 
+limit 3;
+
+-- SUBQUERY IN SELECT CLAUSE
+-- SUBQUERY in the select clause is typically a scalar subquery used to create a derived column. 
+
+-- Display each customer along with the number of account they have. 
+select c.customerid,c.firstname,(
+select count(*) from
+accounts a 
+where a.customerid = c.customerid
+) as NoOfAccounts
+from customers c;
+
+-- SUBQUERIES INSIDE UPDATE CLAUSE
+-- Increase the balance of accounts belonging to customers
+-- who have taken a loan by 5%
+update accounts set balance = balance + (0.05 * balance)
+where customerid in (select customerid from loans);
+
+-- SUBQUERY INSIDE DELETE CLAUSE 
+
+-- delete all Transaction below amount of 1000 where transaction type is withdrrawal.
+delete from transaction
+where TransactionID in (select TransactionID from (select TransactionID from transaction
+where TransactionType = "withdrawal" and Amount < 1000 ) as t );
+
+select * from transaction;  
+
+-- SUBQUERY IN INSERT CLAUSE 
+-- create a HighValueAccounts table and insert all accounts whose 
+-- Balance is greater than the average account balance. 
+create table HighValueAccounts (
+   AccountID int,
+   customerID int,
+   BranchID int,
+   AccountType varchar(20),
+   Balance decimal(10,2),
+   foreign key (customerID) references customers(CustomerID),
+   foreign key (branchID) references branches(BranchID)
+   );
+
+select * from highvalueaccounts;
+
+insert into highvalueaccounts (accountid,customerid,branchid,accounttype,balance)
+select accountid,customerid,branchid,accounttype,balance from accounts
+where Balance > (
+select avg (Balance) from accounts
+);
+
+-- create a highBalanceCustomers table and insert customers whose 
+-- total account balance is greater than ₹50,000.
+
+create table HighBalanceCustomers(
+customerid int,
+TotalBlance decimal(10,2)
+);
+
+select * from HighBalanceCustomers;
+
+
+insert into highbalancecustomers (customerid,totalbalance)
+select customerid,totalbalance from
+(select customerid,sum(balance) as TotalBalance
+from accounts
+group by customerId) as custBalance
+where totalbalance > 50000;
+
+drop table highbalancecustomers;
+
+create table HighBalanceCustomers(
+customerid int,
+TotalBalance decimal(10,2)
+);
+
+select c.firstname,h.customerid,h.totalbalance
+from customers c 
+join highbalancecustomers h 
+on c.customerID = h.customerid;
+
+
+-- SQL VIEWS --
+
+create view Premium_Accounts AS
+select 
+accountid,
+accounttype,
+balance,
+customerid
+from accounts
+where Balance > 90000;
+
+
+select * from premium_accounts;
+
+
+create or replace view premium_accounts as
+select
+a.accountID,a.accountType,a.balance,a.customerID,
+t.TransactionID,
+t.TransactionDate,
+t.TransactionType,
+t.Amount
+from accounts a
+inner join transaction t
+on a.AccountID = t.AccountID
+where a.Balance > 90000;
+
+-- WINDOWS FUNCTION
+select accounttype,sum(balance) as TotalBance
+from accounts
+group by AccountType;
+
+select * from accounts;
+
+select accountid,customerid,accounttype,balance,
+sum(balance) over() as TotalBalance
+from accounts;
+
+select accountid,customerid,accounttype,balance,
+sum(balance) over(partition by AccountType) as TotalBalance
+from accounts;
+
+-- Display all acounts with a row number based on accounts balance in descending order. 
+select accountid,customerid,accounttype,balance,
+row_number() over(order by balance desc) as Ranking
+from accounts;
+
+-- RANK()
+-- Assign a rank to all accounts based on their balance.
+select accountid,customerid,accounttype,balance,
+rank() over(order by balance desc) as RankByBalance
+from accounts;
+
+-- DENSE RANK() FUNCTION
+select accountid,customerid,accounttype,balance,
+dense_rank() over(order by balance desc) as RankByBalance
+from accounts;
+
+select accountid,customerid,accounttype,balance,
+dense_rank() over(partition by AccountType order by balance desc) as RankByBalance
+from accounts;
 
 
